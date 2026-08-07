@@ -6,9 +6,9 @@ namespace Scrutor;
 public abstract class RegistrationStrategy
 {
     /// <summary>
-    /// Skips registrations for services that already exists.
+    /// Skips registrations for services that already exists, using <see cref="SkipBehavior.Default"/>.
     /// </summary>
-    public static readonly RegistrationStrategy Skip = new SkipRegistrationStrategy();
+    public static readonly RegistrationStrategy Skip = new SkipRegistrationStrategy(SkipBehavior.Default);
 
     /// <summary>
     /// Appends a new registration for existing services.
@@ -19,6 +19,19 @@ public abstract class RegistrationStrategy
     /// Throws when trying to register an existing service.
     /// </summary>
     public static readonly RegistrationStrategy Throw = new ThrowRegistrationStrategy();
+
+    /// <summary>
+    /// Skips registrations for services that already exists, based on the specified <see cref="SkipBehavior"/>.
+    /// </summary>
+    /// <param name="behavior">The behavior to use when skipping services.</param>
+    /// <remarks>
+    /// This is called <c>SkipBy</c>, and not <c>Skip</c>, because <see cref="Skip"/> is a field,
+    /// and C# doesn't allow a field and a method to share the same name.
+    /// </remarks>
+    public static RegistrationStrategy SkipBy(SkipBehavior behavior)
+    {
+        return new SkipRegistrationStrategy(behavior);
+    }
 
     /// <summary>
     /// Replaces existing service registrations using <see cref="ReplacementBehavior.Default"/>.
@@ -46,7 +59,37 @@ public abstract class RegistrationStrategy
 
     private sealed class SkipRegistrationStrategy : RegistrationStrategy
     {
-        public override void Apply(IServiceCollection services, ServiceDescriptor descriptor) => services.TryAdd(descriptor);
+        public SkipRegistrationStrategy(SkipBehavior behavior)
+        {
+            Behavior = behavior;
+        }
+
+        private SkipBehavior Behavior { get; }
+
+        public override void Apply(IServiceCollection services, ServiceDescriptor descriptor)
+        {
+            var behavior = Behavior;
+
+            if (behavior == SkipBehavior.Default)
+            {
+                behavior = SkipBehavior.ServiceType;
+            }
+
+            // Descriptors without an implementation type, i.e. the ones created by
+            // AsSelfWithInterfaces, can't be told apart by implementation type, so
+            // they fall back to skipping by service type.
+            if (behavior.HasFlag(SkipBehavior.ImplementationType) && descriptor.GetImplementationType() is not null)
+            {
+                if (!services.HasRegistration(descriptor))
+                {
+                    services.Add(descriptor);
+                }
+
+                return;
+            }
+
+            services.TryAdd(descriptor);
+        }
     }
 
     private sealed class AppendRegistrationStrategy : RegistrationStrategy
