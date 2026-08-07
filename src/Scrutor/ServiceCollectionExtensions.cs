@@ -10,4 +10,13 @@ internal static class ServiceCollectionExtensions
     {
         return services.Any(x => x.ServiceType == serviceType);
     }
+
+    public static bool HasRegistration(this IServiceCollection services, ServiceDescriptor descriptor)
+    {
+        var implementationType = descriptor.GetImplementationType();
+
+        return services.Any(x => x.ServiceType == descriptor.ServiceType
+            && Equals(x.ServiceKey, descriptor.ServiceKey)
+            && x.GetImplementationType() == implementationType);
+    }
 }

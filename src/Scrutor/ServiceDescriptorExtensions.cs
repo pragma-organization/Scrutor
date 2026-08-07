@@ -5,6 +5,13 @@ namespace Scrutor;
 
 internal static class ServiceDescriptorExtensions
 {
+    /// <remarks>
+    /// <see cref="ServiceDescriptor.ImplementationType"/> throws for keyed descriptors,
+    /// so the key has to be taken into account before reading the implementation type.
+    /// </remarks>
+    public static Type? GetImplementationType(this ServiceDescriptor descriptor) =>
+        descriptor.IsKeyedService ? descriptor.KeyedImplementationType : descriptor.ImplementationType;
+
     public static ServiceDescriptor WithImplementationFactory(this ServiceDescriptor descriptor, Func<IServiceProvider, object?, object> implementationFactory) =>
         new(descriptor.ServiceType, descriptor.ServiceKey, implementationFactory, descriptor.Lifetime);
 

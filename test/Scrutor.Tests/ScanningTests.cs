@@ -68,6 +68,74 @@ namespace Scrutor.Tests
         }
 
         [Fact]
+        public void UsingRegistrationStrategy_SkipServiceTypes()
+        {
+            Collection.Scan(scan => scan
+                .FromTypes<TransientService1, TransientService2>()
+                    .UsingRegistrationStrategy(RegistrationStrategy.Skip)
+                    .AsImplementedInterfaces(x => x != typeof(IOtherInheritance))
+                    .WithSingletonLifetime());
+
+            var services = Collection.GetDescriptors<ITransientService>();
+
+            var service = Assert.Single(services);
+
+            Assert.Equal(typeof(TransientService1), service.ImplementationType);
+        }
+
+        [Fact]
+        public void UsingRegistrationStrategy_SkipImplementationTypes()
+        {
+            Collection.Scan(scan => scan
+                .FromTypes<TransientService1, TransientService2>()
+                    .UsingRegistrationStrategy(RegistrationStrategy.SkipBy(SkipBehavior.ImplementationType))
+                    .AsImplementedInterfaces(x => x != typeof(IOtherInheritance))
+                    .WithSingletonLifetime());
+
+            var services = Collection.GetDescriptors<ITransientService>();
+
+            Assert.Equal(2, services.Length);
+            Assert.Equal(1, services.Count(x => x.ImplementationType == typeof(TransientService1)));
+            Assert.Equal(1, services.Count(x => x.ImplementationType == typeof(TransientService2)));
+        }
+
+        [Fact]
+        public void UsingRegistrationStrategy_SkipImplementationTypes_SkipsIdenticalScan()
+        {
+            for (var i = 0; i < 2; i++)
+            {
+                Collection.Scan(scan => scan
+                    .FromTypes<TransientService1, TransientService2>()
+                        .UsingRegistrationStrategy(RegistrationStrategy.SkipBy(SkipBehavior.ImplementationType))
+                        .AsImplementedInterfaces(x => x != typeof(IOtherInheritance))
+                        .WithSingletonLifetime());
+            }
+
+            var services = Collection.GetDescriptors<ITransientService>();
+
+            Assert.Equal(2, services.Length);
+            Assert.Equal(1, services.Count(x => x.ImplementationType == typeof(TransientService1)));
+            Assert.Equal(1, services.Count(x => x.ImplementationType == typeof(TransientService2)));
+        }
+
+        [Fact]
+        public void UsingRegistrationStrategy_SkipImplementationTypesWithServiceKey()
+        {
+            Collection.Scan(scan => scan
+                .FromTypes<TransientService1, TransientService2>()
+                    .UsingRegistrationStrategy(RegistrationStrategy.SkipBy(SkipBehavior.ImplementationType))
+                    .AsImplementedInterfaces(x => x != typeof(IOtherInheritance))
+                    .WithServiceKey("my-key")
+                    .WithSingletonLifetime());
+
+            var services = Collection.GetDescriptors<ITransientService>();
+
+            Assert.Equal(2, services.Length);
+            Assert.Equal(1, services.Count(x => x.KeyedImplementationType == typeof(TransientService1)));
+            Assert.Equal(1, services.Count(x => x.KeyedImplementationType == typeof(TransientService2)));
+        }
+
+        [Fact]
         public void UsingRegistrationStrategy_ReplaceDefault()
         {
             Collection.Scan(scan => scan
