@@ -23,7 +23,17 @@ public abstract class DecorationStrategy
 
     public abstract Func<IServiceProvider, object?, object> CreateDecorator(Type serviceType, string serviceKey);
 
-    internal static DecorationStrategy WithType(Type serviceType, string? serviceKey, Type decoratorType) =>
+    /// <summary>
+    /// Creates a <see cref="DecorationStrategy"/> for decorating services of the specified
+    /// <paramref name="serviceType"/> and <paramref name="serviceKey"/> using <paramref name="decoratorType"/>.
+    /// The resulting strategy can be passed directly to the <c>Decorate(DecorationStrategy)</c> and
+    /// <c>TryDecorate(DecorationStrategy)</c> extension methods, including for keyed services, without
+    /// requiring reflection against non-public members.
+    /// </summary>
+    /// <param name="serviceType">The type of service to decorate.</param>
+    /// <param name="serviceKey">The key of the keyed service to decorate, or <see langword="null"/> to target a non-keyed service.</param>
+    /// <param name="decoratorType">The type used to decorate matching services.</param>
+    public static DecorationStrategy WithType(Type serviceType, string? serviceKey, Type decoratorType) =>
         Create(serviceType, serviceKey, decoratorType, decoratorFactory: null);
 
     internal static DecorationStrategy WithFactory(Type serviceType, string? serviceKey, Func<object, IServiceProvider, object> decoratorFactory) =>
