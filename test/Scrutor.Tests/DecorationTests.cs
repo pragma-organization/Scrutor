@@ -159,6 +159,32 @@ public class DecorationTests : TestBase
     }
 
     [Fact]
+    public void CanDecorateKeyedServiceUsingPubliclyAccessibleWithType()
+    {
+        // See issue: https://github.com/khellang/Scrutor/issues/248
+        // DecorationStrategy.WithType is publicly accessible, so a keyed decoration strategy
+        // can be constructed directly and passed to services.Decorate(DecorationStrategy),
+        // without resorting to reflection against a non-public member.
+        var provider = ConfigureProvider(services =>
+        {
+            services.AddKeyedSingleton<IKeyedDecoratedService, KeyedDecorated>("decorated-key");
+            services.AddKeyedSingleton<IKeyedDecoratedService, KeyedDecorated>("other-key");
+
+            var strategy = DecorationStrategy.WithType(typeof(IKeyedDecoratedService), "decorated-key", typeof(KeyedDecorator));
+
+            services.Decorate(strategy);
+        });
+
+        var decorated = provider.GetRequiredKeyedService<IKeyedDecoratedService>("decorated-key");
+        var other = provider.GetRequiredKeyedService<IKeyedDecoratedService>("other-key");
+
+        var decorator = Assert.IsType<KeyedDecorator>(decorated);
+        Assert.IsType<KeyedDecorated>(decorator.Inner);
+
+        Assert.IsType<KeyedDecorated>(other);
+    }
+
+    [Fact]
     public void CanDecorateExistingInstance()
     {
         var existing = new Decorated();
@@ -599,6 +625,20 @@ public class DecorationTests : TestBase
     }
 
     public class OtherDecorated : IDecoratedService { }
+
+    public interface IKeyedDecoratedService { }
+
+    public class KeyedDecorated : IKeyedDecoratedService { }
+
+    public class KeyedDecorator : IKeyedDecoratedService
+    {
+        public KeyedDecorator(IKeyedDecoratedService inner)
+        {
+            Inner = inner ?? throw new ArgumentNullException(nameof(inner));
+        }
+
+        public IKeyedDecoratedService Inner { get; }
+    }
 
     private interface IDisposableService : IDisposable
     {
