@@ -1,0 +1,6 @@
+<Project>
+  <!-- Skip MinVer when git history is not available (e.g. sandbox build environments). -->
+  <PropertyGroup>
+    <MinVerSkip>true</MinVerSkip>
+  </PropertyGroup>
+</Project>
