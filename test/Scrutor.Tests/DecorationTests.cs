@@ -536,6 +536,21 @@ public class DecorationTests : TestBase
 
     #endregion
 
+    [Fact]
+    public void DecorateDoesNotAffectUnrelatedService()
+    {
+        var provider = ConfigureProvider(services =>
+        {
+            services.AddSingleton<IDecoratedService, Decorated>();
+            services.Decorate<IDecoratedService, Decorator>();
+            services.AddSingleton<IDisposableService, DisposableService>();
+        });
+
+        var instance = provider.GetRequiredService<IDisposableService>();
+
+        Assert.IsType<DisposableService>(instance);
+    }
+
     #region Mocks
 
     public interface IDecoratedService { }
